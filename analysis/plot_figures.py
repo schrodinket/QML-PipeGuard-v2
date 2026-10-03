@@ -49,8 +49,8 @@ def apply_style():
     """house style for all figures."""
     mpl.rcParams.update({
         "font.family": "DejaVu Sans",
-        "font.size": 10.5,
-        "axes.labelsize": 10.5,
+        "font.size": 14.5,
+        "axes.labelsize": 14.5,
         "axes.edgecolor": SLATE,
         "axes.linewidth": 0.8,
         "axes.labelcolor": SLATE,
@@ -63,8 +63,14 @@ def apply_style():
         "grid.color": MIST,
         "grid.linestyle": (0, (2, 2)),
         "grid.linewidth": 0.6,
+        "xtick.labelsize": 14.0,
+        "ytick.labelsize": 14.0,
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
         "legend.frameon": False,
-        "legend.fontsize": 9.5,
+        "legend.labelspacing": 0.45,
+        "legend.handletextpad": 0.9,
+        "legend.fontsize": 14.0,
     })
 
 
@@ -92,7 +98,9 @@ def fig_detection_bars(d, out_path):
     ax.xaxis.grid(True)
 
     y = np.arange(len(family))
-    xmax = max(max(devs), eps) * 1.20
+    # headroom on the right so the legend sits inside without
+    # overlapping the value labels at the deployed font size
+    xmax = max(max(devs), eps) * 1.78
 
     for yi, v, c in zip(y, devs, colors):
         ax.plot([0, v], [yi, yi], color=c, linewidth=1.8,
@@ -100,7 +108,7 @@ def fig_detection_bars(d, out_path):
         ax.scatter([v], [yi], s=130, color=c,
                    edgecolor="white", linewidth=1.2, zorder=3)
         ax.text(v + xmax * 0.018, yi, f"{v:.3f}",
-                va="center", fontsize=9.2, color=SLATE)
+                va="center", fontsize=14.0, color=SLATE)
 
     ax.axvline(eps, color=BORDX, linewidth=1.4, zorder=1)
 
@@ -113,7 +121,7 @@ def fig_detection_bars(d, out_path):
     proxy_tol = Line2D([0], [0], color=BORDX, linewidth=1.4,
                        label=fr"tolerance $\varepsilon = {eps}$")
     ax.legend(handles=[proxy_weak, proxy_local, proxy_tol],
-              loc="lower right")
+              loc="upper right", markerfirst=False, fontsize=12.5)
 
     ax.set_yticks(y)
     ax.set_yticklabels(family)
@@ -183,21 +191,23 @@ def fig_sample_curve(d, out_path):
         ax.annotate(lab, (s, max(t, 1.0)),
                     textcoords="offset points",
                     xytext=(0, 12), ha="center",
-                    fontsize=9, color=SLATE)
+                    fontsize=14.0, color=SLATE)
 
     # reference lines
     ax.axhline(target_tpr, color=TEAL, linestyle=(0, (4, 3)),
                linewidth=1.0, alpha=0.7,
-               label=fr"target TPR = $1-\eta = {target_tpr}$")
+               label=fr"target TPR = {target_tpr}")
     ax.axhline(target_fpr, color=BORDX, linestyle=(0, (4, 3)),
                linewidth=1.0, alpha=0.7,
-               label=fr"target FPR = $\eta = {target_fpr}$")
+               label=fr"target FPR = {target_fpr}")
     ax.set_xscale("log")
+    # extra room on the right so the legend clears the last two stems
     ax.set_xlim(min(shots) * 0.55, max(shots) * 1.8)
     ax.set_xlabel("shots per observable")
     ax.set_ylabel("rate")
     ax.set_ylim(-0.04, 1.20)
-    ax.legend(loc="center right", fontsize=9)
+    # sits in the gap between the N/10 and N stems, slightly below centre
+    ax.legend(loc="center", bbox_to_anchor=(0.71, 0.44), fontsize=13.1)
 
     fig.tight_layout()
     fig.savefig(out_path, dpi=DPI)
@@ -252,7 +262,8 @@ def fig_drift_panel(d, out_path):
     ax1.set_xticks(x)
     ax1.set_xticklabels(family)
     ax1.set_ylabel(r"$\langle P \rangle$")
-    ax1.legend(loc="lower right", ncol=min(n_t, 3))
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01),
+               ncol=min(n_t, 3), markerfirst=False)
 
     # bottom: pairwise lollipop
     pairwise = d.get("pairwise_deviations", {})
@@ -266,14 +277,16 @@ def fig_drift_panel(d, out_path):
                   .replace("_", " -> ") for l in labels]
         pvals = [pairwise[k] for k in labels]
         yb = np.arange(len(labels))
-        xmax = max(pvals + [d_drift if d_drift is not None else 0]) * 1.35
+        # headroom on the right so the d_drift legend sits clear of the
+        # value labels at the deployed font size
+        xmax = max(pvals + [d_drift if d_drift is not None else 0]) * 2.00
         for yi, v in zip(yb, pvals):
             ax2.plot([0, v], [yi, yi], color=TEAL, linewidth=1.8,
                      alpha=0.85, zorder=2)
             ax2.scatter([v], [yi], s=130, color=TEAL,
                         edgecolor="white", linewidth=1.2, zorder=3)
             ax2.text(v + xmax * 0.015, yi, f"{v:.3f}",
-                     va="center", fontsize=9.2, color=SLATE)
+                     va="center", fontsize=14.0, color=SLATE)
         if d_drift is not None:
             ax2.axvline(
                 d_drift, color=BORDX, linewidth=1.4,
@@ -282,7 +295,7 @@ def fig_drift_panel(d, out_path):
                     fr" = {d_drift:.3f}$"
                 ),
             )
-            ax2.legend(loc="lower right")
+            ax2.legend(loc="lower right", markerfirst=False, fontsize=12.5)
         ax2.set_yticks(yb)
         ax2.set_yticklabels(disp)
         ax2.set_xlim(0, xmax)
@@ -299,9 +312,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="+", help="json files")
     ap.add_argument("--outdir", default="results/figures")
+    ap.add_argument("--format", default="pdf", choices=["pdf", "png"],
+                    help="output format; pdf is vector and is what the paper uses")
     args = ap.parse_args()
 
     apply_style()
+    ext = args.format
 
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -311,11 +327,11 @@ def main():
         exp = d.get("experiment", "")
         stem = Path(p).stem
         if exp == "detection":
-            fig_detection_bars(d, outdir / f"{stem}_bars.png")
+            fig_detection_bars(d, outdir / f"{stem}_bars.{ext}")
         elif exp == "sample_complexity_validation":
-            fig_sample_curve(d, outdir / f"{stem}_curve.png")
+            fig_sample_curve(d, outdir / f"{stem}_curve.{ext}")
         elif exp == "drift_observation":
-            fig_drift_panel(d, outdir / f"{stem}_panel.png")
+            fig_drift_panel(d, outdir / f"{stem}_panel.{ext}")
         else:
             print(f"skipping {p}: unknown experiment type")
 
